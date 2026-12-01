@@ -1,11 +1,9 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>Manager Dashboard</title>
 
     <link rel="stylesheet"
@@ -16,7 +14,6 @@
 
     <h1>Manager Dashboard</h1>
 
-    <!-- Dashboard Summary -->
     <div class="dashboard">
 
         <div class="card total">
@@ -41,8 +38,6 @@
 
     </div>
 
-
-    <!-- Request History -->
     <h2>Access Request History</h2>
 
     <div class="table-container">
@@ -59,6 +54,7 @@
                     <th>Created At</th>
                     <th>Reviewed At</th>
                     <th>Reviewed By</th>
+                    <th>Rejection Reason</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -77,19 +73,27 @@
                     <td>{{ req[6] or "-" }}</td>
                     <td>{{ req[7] or "-" }}</td>
                     <td>{{ req[8] or "-" }}</td>
+                    <td>{{ req[9] or "-" }}</td>
 
                     <td>
 
                         {% if req[5] == "Pending" %}
 
                         <form action="{{ url_for('update_status', request_id=req[0]) }}"
-                              method="POST">
+                              method="POST"
+                              onsubmit="return validateManager(this)">
 
                             <input
                                 type="text"
                                 name="manager_name"
                                 placeholder="Manager name"
                                 required
+                            >
+
+                            <input
+                                type="hidden"
+                                name="rejection_reason"
+                                value=""
                             >
 
                             <button type="submit"
@@ -100,7 +104,8 @@
 
                             <button type="submit"
                                     name="status"
-                                    value="Rejected">
+                                    value="Rejected"
+                                    onclick="return askRejectionReason(this.form)">
                                 Reject
                             </button>
 
@@ -118,7 +123,7 @@
                 {% else %}
 
                 <tr>
-                    <td colspan="10">No access requests found.</td>
+                    <td colspan="11">No access requests found.</td>
                 </tr>
 
                 {% endfor %}
@@ -129,6 +134,36 @@
     </div>
 
     <a href="/">Submit New Request</a>
+
+    <script>
+        function askRejectionReason(form) {
+            const reason = prompt("Enter the reason for rejecting this request:");
+
+            if (reason === null || reason.trim() === "") {
+                alert("Rejection reason is required.");
+                return false;
+            }
+
+            form.querySelector(
+                'input[name="rejection_reason"]'
+            ).value = reason.trim();
+
+            return true;
+        }
+
+        function validateManager(form) {
+            const manager = form.querySelector(
+                'input[name="manager_name"]'
+            );
+
+            if (!manager.value.trim()) {
+                alert("Please enter manager name.");
+                return false;
+            }
+
+            return true;
+        }
+    </script>
 
 </body>
 </html>

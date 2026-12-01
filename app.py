@@ -56,6 +56,11 @@ def create_table():
             ALTER TABLE access_requests
             ADD COLUMN reviewed_by TEXT
         """)
+    if "rejection_reason" not in columns:
+        cursor.execute("""
+           ALTER TABLE access_requests
+           ADD COLUMN rejection_reason TEXT
+        """)
 
     # Add timestamp to older records
     cursor.execute("""
@@ -115,11 +120,12 @@ def view_requests():
     cursor = conn.cursor()
 
     cursor.execute("""
-        SELECT id, employee_name, email, system_name, reason,
-               status, created_at, reviewed_at, reviewed_by
-        FROM access_requests
-        ORDER BY id DESC
-    """)
+    SELECT id, employee_name, email, system_name, reason,
+           status, created_at, reviewed_at, reviewed_by,
+           rejection_reason
+    FROM access_requests
+    ORDER BY id DESC
+""")
     requests = cursor.fetchall()
 
     cursor.execute("SELECT COUNT(*) FROM access_requests")
@@ -156,17 +162,23 @@ def view_requests():
 
 
 # Step 4: Approve or Reject Request
+
+# Step 4: Approve or Reject Request
 @app.route("/update_status/<int:request_id>", methods=["POST"])
 def update_status(request_id):
 
     new_status = request.form.get("status")
     manager_name = request.form.get("manager_name", "").strip()
+    rejection_reason = request.form.get("rejection_reason", "").strip()
 
     if new_status not in ["Approved", "Rejected"]:
         return "Invalid status", 400
 
     if not manager_name:
         return "Manager name is required", 400
+
+    if new_status == "Rejected" and not rejection_reason:
+        return "Rejection reason is required", 400
 
     conn = get_db_connection()
     cursor = conn.cursor()
@@ -175,9 +187,15 @@ def update_status(request_id):
         UPDATE access_requests
         SET status = ?,
             reviewed_at = datetime('now', 'localtime'),
-            reviewed_by = ?
+            reviewed_by = ?,
+            rejection_reason = ?
         WHERE id = ? AND status = 'Pending'
-    """, (new_status, manager_name, request_id))
+    """, (
+        new_status,
+        manager_name,
+        rejection_reason if new_status == "Rejected" else None,
+        request_id
+    ))
 
     updated_rows = cursor.rowcount
 
@@ -188,6 +206,7 @@ def update_status(request_id):
         return "Request not found or already reviewed", 400
 
     return redirect(url_for("view_requests"))
+
 
 
 # Step 5: Run Application

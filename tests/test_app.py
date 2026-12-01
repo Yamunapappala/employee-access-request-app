@@ -31,7 +31,8 @@ def client(tmp_path):
             status TEXT DEFAULT 'Pending',
             created_at TEXT,
             reviewed_at TEXT,
-            reviewed_by TEXT
+            reviewed_by TEXT,
+            rejection_reason TEXT
         )
     """)
 
